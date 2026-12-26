@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>React Artifact</title>
-    <script data-metaai-device-permissions="1">
 (function installDevicePermissionRuntime() {
   if (window.parent === window)
     return;
@@ -1301,39 +1300,42 @@
         (function () {
             var KEY = "romance-dawn-saved-cards";
             var realFetch = window.fetch.bind(window);
-            function load() { try { return JSON.parse(localStorage.getItem(KEY)) || [] } catch (e) { return [] } }
-            function save(r) { try { localStorage.setItem(KEY, JSON.stringify(r)) } catch (e) { } }
+            function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+            function save(r) { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { } }
             function reply(data) {
-                return Promise.resolve(new Response(JSON.stringify({ data: data }), [STRIPPED]
-          status: 200, headers: { "content-type": "application/json" }
-        }));
-        }
-      window.fetch = function (url, opt) {
-            if (String(url).indexOf("actions") === -1) return realFetch(url, opt);
-            var body = {}; try { body = JSON.parse(opt.body) } catch (e) { }
-            var records = load(), args = body.args || {};
-            if (body.action === "records.list") {
-                return reply({ records: records });
-            }
-            if (body.action === "records.create") {
-                var rec = { id: "local-" + args.value.cardKey, value: args.value };
-                records = records.filter(function (r) { return r.id !== rec.id });
-                records.push(rec); save(records);
-                return reply(rec);
-            }
-            if (body.action === "records.replace") {
-                var found = null;
-                records = records.map(function (r) {
-                    if (r.id === args.id) { found = { id: r.id, value: args.value }; return found }
-                    return r;
+                return Promise.resolve({
+                    ok: true,
+                    status: 200,
+                    json: function () { return Promise.resolve({ data: data }); }
                 });
-                if (!found) { found = { id: args.id, value: args.value }; records.push(found) }
-                save(records);
-                return reply(found);
             }
-            return reply({});
-        };
-}) ();
+            window.fetch = function (url, opt) {
+                if (String(url).indexOf("actions") === -1) return realFetch(url, opt);
+                var body = {};
+                try { body = JSON.parse(opt.body); } catch (e) { }
+                var records = load();
+                var args = body.args || {};
+                if (body.action === "records.list") return reply({ records: records });
+                if (body.action === "records.create") {
+                    var rec = { id: "local-" + args.value.cardKey, value: args.value };
+                    records = records.filter(function (r) { return r.id !== rec.id; });
+                    records.push(rec);
+                    save(records);
+                    return reply(rec);
+                }
+                if (body.action === "records.replace") {
+                    var found = null;
+                    records = records.map(function (r) {
+                        if (r.id === args.id) { found = { id: r.id, value: args.value }; return found; }
+                        return r;
+                    });
+                    if (!found) { found = { id: args.id, value: args.value }; records.push(found); }
+                    save(records);
+                    return reply(found);
+                }
+                return reply({});
+            };
+        })();
     </script>
 
     <script type="module">
